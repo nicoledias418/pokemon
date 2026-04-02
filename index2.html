@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pokédex API</title>
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-dark text-white p-5">
+
+    <div class="container text-center" style="max-width: 500px;">
+        <h1 class="text-warning mb-4">Pokédex Hunter</h1>
+
+        <input 
+            type="text" 
+            id="in-pokemon" 
+            class="form-control mb-3"
+            placeholder="Digite o nome (ex: pikachu) ou número..."
+        >
+
+        <button onclick="buscarPokemon()" class="btn btn-danger w-100 mb-4">
+            Buscar no Servidor
+        </button>
+
+        <div id="tela-resultado" class="card bg-secondary text-white p-3 shadow">
+            <p>Aguardando busca...</p>
+        </div>
+
+        <button onclick="mudarParaShine()" class="btn btn-warning w-100 mb-4">
+            Versão Shiny
+        </button>
+    </div>
+
+    <script>
+        // Variáveis globais
+        let pokemonAtual = null;
+        let shinyAtivo = false;
+
+        // Cores por tipo
+        const coresTipo = {
+            fire: "#f08030",
+            water: "#6890f0",
+            grass: "#78c850",
+            electric: "#f8d030",
+            ice: "#98d8d8",
+            fighting: "#c03028",
+            poison: "#a040a0",
+            ground: "#e0c068",
+            flying: "#a890f0",
+            psychic: "#f85888",
+            bug: "#a8b820",
+            rock: "#b8a038",
+            ghost: "#705898",
+            dragon: "#7038f8",
+            dark: "#705848",
+            steel: "#b8b8d0",
+            fairy: "#ee99ac"
+        };
+
+        // Função para desenhar o card na tela
+        function desenharNaTela(dados) {
+            let tela = document.getElementById('tela-resultado');
+
+            // Tipo principal e cor do card
+            let tipoPrincipal = dados.types[0].type.name;
+            let cor = coresTipo[tipoPrincipal] || "#6c757d";
+
+            // HTML das barras de status
+            let statsHtml = dados.stats.map(stat => {
+                let nome = stat.stat.name;
+                let valor = stat.base_stat;
+                return `
+                    <div class="mb-2 text-start">
+                        <small>${nome.toUpperCase()} (${valor})</small>
+                        <div class="progress">
+                            <div class="progress-bar bg-warning" style="width: ${valor > 100 ? 100 : valor}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Monta o card
+            tela.innerHTML = ` 
+                <div class="card text-white p-3 shadow border border-light" style="background-color: ${cor}">
+                    <h3>${dados.name.toUpperCase()}</h3> 
+                    <img src="${dados.sprites.front_default}" width="180" id="foto-poke">
+                    
+                    <p><strong>Peso:</strong> ${dados.weight / 10} kg</p>
+                    <p>Tipo: ${dados.types.map(t => t.type.name).join(' | ')}</p>
+
+                    <hr>
+
+                    <h5>Stats</h5>
+                    ${statsHtml}
+                </div>
+            `;
+        }
+
+        // Função para buscar Pokémon na API
+        async function buscarPokemon() {
+            let tela = document.getElementById('tela-resultado');
+            let pokemonDigitado = document.getElementById('in-pokemon').value.toLowerCase();
+
+            // Mensagem de carregamento
+            tela.innerHTML = `<p>🔎 Buscando Pokémon...</p>`;
+
+            let urlApi = `https://pokeapi.co/api/v2/pokemon/${pokemonDigitado}`;
+
+            try {
+                let resposta = await fetch(urlApi);
+
+                if (resposta.ok) {
+                    let dados = await resposta.json();
+                    pokemonAtual = dados;
+                    shinyAtivo = false;
+                    desenharNaTela(dados);
+                } else {
+                    tela.innerHTML = `<h3 class="text-danger">Pokémon não encontrado!</h3>`;
+                }
+            } catch (erro) {
+                tela.innerHTML = `<h3 class="text-warning">Erro ao conectar com o servidor!</h3>`;
+                console.error(erro);
+            }
+        }
+
+        // Função para alternar versão shiny
+        function mudarParaShine() {
+            if (!pokemonAtual) {
+                alert("Busque um Pokémon primeiro!");
+                return;
+            }
+
+            let img = document.getElementById('foto-poke');
+
+            if (shinyAtivo) {
+                img.src = pokemonAtual.sprites.front_default;
+                shinyAtivo = false;
+            } else {
+                img.src = pokemonAtual.sprites.front_shiny;
+                shinyAtivo = true;
+            }
+        }
+
+    </script>
+
+</body> 
+</html>
